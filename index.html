@@ -1,0 +1,554 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI GTM Platform — Product Architecture</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Geist:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+:root {
+  --white: #ffffff;
+  --off: #f8f7f5;
+  --off2: #f2f0ed;
+  --off3: #ebe8e3;
+  --line: #e4e0da;
+  --line2: #d5d0c8;
+  --text: #1a1916;
+  --sub: #6b6760;
+  --dim: #a09c96;
+  --blue: #2563eb;
+  --indigo: #4f46e5;
+  --teal: #0d9488;
+  --amber: #d97706;
+  --rose: #e11d48;
+  --green: #16a34a;
+  --shadow-sm: 0 1px 3px rgba(0,0,0,0.06),0 1px 2px rgba(0,0,0,0.04);
+  --shadow-md: 0 4px 16px rgba(0,0,0,0.08),0 2px 4px rgba(0,0,0,0.04);
+  --r: 10px; --r-sm: 6px;
+}
+*{margin:0;padding:0;box-sizing:border-box;}
+html{scroll-behavior:smooth;}
+body{font-family:'Geist',system-ui,sans-serif;background:var(--off);color:var(--text);overflow-x:hidden;}
+h1,h2,h3{font-family:'Instrument Serif',Georgia,serif;font-weight:400;letter-spacing:-0.01em;}
+
+/* NAV */
+nav{position:fixed;top:0;left:0;right:0;z-index:200;background:rgba(248,247,245,0.9);backdrop-filter:blur(12px);border-bottom:1px solid var(--line);height:52px;display:flex;align-items:center;padding:0 32px;justify-content:space-between;}
+.nav-brand{font-family:'Instrument Serif',serif;font-size:1rem;color:var(--text);}
+.nav-links{display:flex;gap:2px;}
+.nav-link{padding:5px 12px;border-radius:20px;font-size:0.74rem;color:var(--sub);cursor:pointer;transition:all .2s;border:none;background:transparent;font-family:'Geist',sans-serif;}
+.nav-link:hover{background:var(--off3);color:var(--text);}
+.nav-link.active{background:var(--text);color:var(--white);}
+.vsw-wrap{display:flex;gap:2px;background:var(--off2);border:1px solid var(--line);border-radius:20px;padding:2px;}
+.vsw{padding:4px 12px;border-radius:18px;border:none;cursor:pointer;font-size:0.72rem;font-family:'Geist',sans-serif;transition:all .2s;background:transparent;color:var(--sub);}
+.vsw.on{background:var(--white);color:var(--text);box-shadow:var(--shadow-sm);}
+#rp{position:fixed;top:52px;left:0;height:2px;width:0%;background:linear-gradient(90deg,var(--blue),var(--indigo));z-index:201;transition:width .1s;}
+
+/* SECTIONS */
+.sec{padding:88px 48px;max-width:1160px;margin:0 auto;}
+.divider{border:none;border-top:1px solid var(--line);margin:0 48px;}
+.label{display:inline-flex;align-items:center;gap:6px;font-size:0.68rem;font-weight:600;letter-spacing:.12em;text-transform:uppercase;color:var(--sub);margin-bottom:14px;}
+.ldot{width:5px;height:5px;border-radius:50%;background:var(--blue);}
+
+/* HERO */
+#hero{min-height:100vh;display:flex;flex-direction:column;justify-content:center;max-width:100%;padding:120px 64px 80px;position:relative;overflow:hidden;}
+.hgrid{position:absolute;inset:0;pointer-events:none;background-image:linear-gradient(var(--line) 1px,transparent 1px),linear-gradient(90deg,var(--line) 1px,transparent 1px);background-size:48px 48px;opacity:0.45;}
+.hfade{position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse 70% 60% at 60% 40%,rgba(37,99,235,0.05) 0%,transparent 70%),radial-gradient(ellipse 50% 40% at 20% 70%,rgba(79,70,229,0.04) 0%,transparent 60%);}
+.hinner{position:relative;z-index:1;max-width:820px;}
+.hbyline{font-size:.72rem;letter-spacing:.15em;text-transform:uppercase;color:var(--dim);margin-bottom:24px;opacity:0;animation:up .7s .1s forwards;}
+.htitle{font-size:clamp(3.2rem,7vw,5.6rem);line-height:1.02;color:var(--text);margin-bottom:28px;opacity:0;animation:up .7s .25s forwards;}
+.htitle em{font-style:italic;color:var(--blue);}
+.hsub{font-family:'Geist',sans-serif;font-size:1.05rem;color:var(--sub);max-width:540px;line-height:1.7;margin-bottom:48px;opacity:0;animation:up .7s .4s forwards;}
+.hflow{display:flex;align-items:center;gap:0;flex-wrap:wrap;margin-bottom:56px;opacity:0;animation:up .7s .55s forwards;}
+.fp{font-size:.75rem;font-weight:500;padding:7px 14px;background:var(--white);border:1px solid var(--line);border-radius:4px;color:var(--text);box-shadow:var(--shadow-sm);white-space:nowrap;}
+.fp.em{background:var(--blue);color:#fff;border-color:var(--blue);}
+.fa{color:var(--line2);padding:0 6px;font-size:.9rem;}
+.hkpis{display:flex;gap:48px;flex-wrap:wrap;opacity:0;animation:up .7s .7s forwards;}
+.kpi-num{font-family:'Instrument Serif',serif;font-size:2.6rem;line-height:1;color:var(--text);display:block;}
+.kpi-lbl{font-size:.72rem;color:var(--dim);margin-top:2px;letter-spacing:.04em;}
+@keyframes up{from{opacity:0;transform:translateY(20px)}to{opacity:1;transform:none}}
+
+/* ARCH */
+.arch-grid{display:grid;grid-template-columns:256px 1fr;gap:20px;align-items:start;}
+.layer-list{display:flex;flex-direction:column;gap:2px;position:sticky;top:66px;}
+.li{display:flex;align-items:center;gap:10px;padding:10px 13px;border-radius:var(--r-sm);cursor:pointer;transition:all .2s;border:1px solid transparent;background:transparent;text-align:left;width:100%;}
+.li:hover{background:var(--white);border-color:var(--line);box-shadow:var(--shadow-sm);}
+.li.on{background:var(--white);border-color:var(--line);box-shadow:var(--shadow-sm);}
+.li-n{font-size:.64rem;color:var(--dim);font-weight:600;letter-spacing:.08em;min-width:16px;}
+.li-dot{width:6px;height:6px;border-radius:50%;flex-shrink:0;}
+.li-name{font-size:.81rem;color:var(--sub);}
+.li.on .li-name{color:var(--text);font-weight:500;}
+.li-caret{margin-left:auto;font-size:.68rem;color:var(--line2);}
+.li.on .li-caret{color:var(--blue);}
+
+.lp{display:none;}
+.lp.show{display:block;animation:fin .3s ease;}
+@keyframes fin{from{opacity:0;transform:translateX(8px)}to{opacity:1;transform:none}}
+.dcard{background:var(--white);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--shadow-md);padding:28px;margin-bottom:14px;}
+.dhead{display:flex;align-items:flex-start;gap:14px;margin-bottom:18px;}
+.dicon{width:42px;height:42px;border-radius:9px;display:flex;align-items:center;justify-content:center;font-size:1.2rem;flex-shrink:0;}
+.dnum{font-size:.64rem;color:var(--dim);letter-spacing:.1em;text-transform:uppercase;}
+.dtitle{font-family:'Instrument Serif',serif;font-size:1.55rem;}
+.ddesc{font-size:.86rem;color:var(--sub);line-height:1.7;margin-bottom:18px;}
+.dcgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px;}
+.dccell{background:var(--off);border:1px solid var(--line);border-radius:var(--r-sm);padding:11px 13px;}
+.dccell-t{font-size:.66rem;font-weight:600;letter-spacing:.09em;text-transform:uppercase;color:var(--dim);margin-bottom:4px;}
+.dccell-b{font-size:.79rem;color:var(--sub);}
+.tags{display:flex;flex-wrap:wrap;gap:5px;margin-bottom:16px;}
+.tag{font-size:.71rem;font-weight:500;padding:3px 9px;border-radius:20px;border:1px solid;}
+.tb{color:var(--blue);border-color:rgba(37,99,235,.25);background:rgba(37,99,235,.05);}
+.ti{color:var(--indigo);border-color:rgba(79,70,229,.25);background:rgba(79,70,229,.05);}
+.tt{color:var(--teal);border-color:rgba(13,148,136,.25);background:rgba(13,148,136,.05);}
+.ta{color:var(--amber);border-color:rgba(217,119,6,.25);background:rgba(217,119,6,.05);}
+.tr{color:var(--rose);border-color:rgba(225,29,72,.25);background:rgba(225,29,72,.05);}
+.tg{color:var(--green);border-color:rgba(22,163,74,.25);background:rgba(22,163,74,.05);}
+
+.fbox{background:var(--white);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--shadow-sm);padding:22px;margin-top:20px;}
+.fcap{font-size:.67rem;color:var(--dim);text-transform:uppercase;letter-spacing:.12em;margin-bottom:14px;font-weight:600;}
+
+/* ICP */
+.icp-layout{display:grid;grid-template-columns:1fr 1fr;gap:32px;}
+.icp-stack{display:flex;flex-direction:column;}
+.icp-row{display:flex;align-items:stretch;border-left:2px solid var(--line);margin-left:12px;position:relative;}
+.icp-row::before{content:'';position:absolute;left:-7px;top:50%;transform:translateY(-50%);width:12px;height:12px;border-radius:50%;background:var(--white);border:2px solid var(--line2);z-index:1;}
+.icp-row.r1::before{border-color:var(--blue);}
+.icp-row.r2::before{border-color:var(--indigo);}
+.icp-row.r3::before{border-color:var(--teal);}
+.icp-row.r4::before{border-color:var(--amber);}
+.icp-row.r5::before{border-color:var(--green);}
+.icp-ri{margin-left:20px;padding:13px 0;flex:1;border-bottom:1px solid var(--off3);display:flex;align-items:center;justify-content:space-between;}
+.icp-row:last-child .icp-ri{border-bottom:none;}
+.icp-rt{font-size:.81rem;font-weight:600;color:var(--text);margin-bottom:2px;}
+.icp-rs{font-size:.73rem;color:var(--dim);}
+.stats-trio{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin-bottom:16px;}
+.sbox{background:var(--white);border:1px solid var(--line);border-radius:var(--r-sm);padding:15px;text-align:center;box-shadow:var(--shadow-sm);}
+.snum{font-family:'Instrument Serif',serif;font-size:2rem;line-height:1;display:block;}
+.slbl{font-size:.67rem;color:var(--dim);margin-top:3px;}
+.sig-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:16px;}
+.sig{background:var(--white);border:1px solid var(--line);border-radius:var(--r-sm);padding:11px;box-shadow:var(--shadow-sm);}
+.sig-n{font-size:.61rem;font-weight:700;color:var(--dim);letter-spacing:.1em;}
+.sig-t{font-size:.79rem;font-weight:600;color:var(--text);margin:1px 0;}
+.sig-s{font-size:.71rem;color:var(--sub);}
+.sig.hl{grid-column:span 2;background:rgba(37,99,235,.04);border-color:rgba(37,99,235,.2);display:flex;align-items:center;justify-content:space-between;}
+.sig-big{font-family:'Instrument Serif',serif;font-size:2.2rem;color:var(--blue);}
+.sig-big-l{font-size:.67rem;color:var(--dim);}
+.qcols{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-bottom:16px;}
+.qcol{background:var(--white);border:1px solid var(--line);border-radius:var(--r-sm);padding:12px;box-shadow:var(--shadow-sm);}
+.qt{font-size:.64rem;font-weight:700;letter-spacing:.1em;text-transform:uppercase;margin-bottom:7px;}
+.qt.must{color:var(--green);}
+.qt.str{color:var(--blue);}
+.qt.dq{color:var(--rose);}
+.qcol li{font-size:.71rem;color:var(--sub);list-style:none;padding:2px 0;line-height:1.4;}
+.qcol li::before{content:'· ';color:var(--dim);}
+.mktpair{display:grid;grid-template-columns:1fr 1fr;gap:8px;}
+.mkc{background:var(--white);border:1px solid var(--line);border-radius:var(--r-sm);padding:13px;box-shadow:var(--shadow-sm);}
+.mkc-f{font-size:1.1rem;margin-bottom:5px;}
+.mkc-n{font-size:.74rem;font-weight:600;color:var(--text);margin-bottom:5px;}
+.mkc-r{font-size:.71rem;color:var(--sub);padding:2px 0;}
+
+/* ROADMAP */
+.phase-grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:18px;}
+.phc{background:var(--white);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--shadow-sm);overflow:hidden;cursor:pointer;transition:all .2s;}
+.phc:hover{box-shadow:var(--shadow-md);transform:translateY(-2px);}
+.phc.open{box-shadow:var(--shadow-md);}
+.phtop{padding:20px 22px 16px;border-bottom:1px solid var(--off3);}
+.phbadge{display:inline-block;font-size:.64rem;font-weight:700;letter-spacing:.12em;text-transform:uppercase;padding:3px 9px;border-radius:3px;margin-bottom:9px;}
+.phbadge.b1{background:rgba(37,99,235,.08);color:var(--blue);}
+.phbadge.b2{background:rgba(13,148,136,.08);color:var(--teal);}
+.phbadge.b3{background:rgba(79,70,229,.08);color:var(--indigo);}
+.phtitle{font-family:'Instrument Serif',serif;font-size:1.35rem;margin-bottom:4px;}
+.phdays{font-size:.72rem;color:var(--dim);}
+.phbody{padding:0 22px;max-height:0;overflow:hidden;transition:max-height .4s ease,padding .3s;}
+.phc.open .phbody{max-height:400px;padding:16px 22px;}
+.phlist{list-style:none;display:flex;flex-direction:column;gap:6px;}
+.phlist li{font-size:.8rem;color:var(--sub);display:flex;align-items:flex-start;gap:7px;line-height:1.5;}
+.phlist li::before{content:'→';color:var(--blue);flex-shrink:0;font-size:.68rem;margin-top:3px;}
+.phexp{padding:10px 22px;font-size:.71rem;color:var(--dim);border-top:1px solid var(--off3);}
+.phc.open .phexp{display:none;}
+.axioms{display:flex;gap:0;margin-top:20px;border:1px solid var(--line);border-radius:var(--r);overflow:hidden;background:var(--white);}
+.axitem{flex:1;padding:13px 15px;border-right:1px solid var(--line);font-size:.76rem;color:var(--sub);text-align:center;}
+.axitem:last-child{border-right:none;}
+.axitem strong{display:block;font-weight:600;color:var(--text);margin-bottom:2px;font-size:.78rem;}
+
+/* METRICS */
+.mgrid{display:grid;grid-template-columns:1fr 1fr 1fr 1fr;gap:14px;margin-bottom:20px;}
+.mc{background:var(--white);border:1px solid var(--line);border-radius:var(--r);padding:20px;box-shadow:var(--shadow-sm);position:relative;overflow:hidden;}
+.mc::after{content:'';position:absolute;top:0;left:0;right:0;height:2px;}
+.mc:nth-child(1)::after{background:var(--blue);}
+.mc:nth-child(2)::after{background:var(--teal);}
+.mc:nth-child(3)::after{background:var(--indigo);}
+.mc:nth-child(4)::after{background:var(--green);}
+.mlbl{font-size:.66rem;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:var(--dim);margin-bottom:9px;}
+.mval{font-family:'Instrument Serif',serif;font-size:1.9rem;color:var(--text);margin-bottom:4px;line-height:1;}
+.msub{font-size:.74rem;color:var(--sub);line-height:1.4;}
+.mbar{height:2px;background:var(--off3);border-radius:2px;margin-top:13px;overflow:hidden;}
+.mfill{height:100%;border-radius:2px;width:0;transition:width 1.4s cubic-bezier(.4,0,.2,1);}
+.evoc{background:var(--white);border:1px solid var(--line);border-radius:var(--r);padding:26px;box-shadow:var(--shadow-sm);}
+.evol{font-size:.66rem;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:var(--dim);margin-bottom:18px;}
+.evor{display:flex;align-items:stretch;gap:0;}
+.evos{flex:1;background:var(--off);border:1px solid var(--line);border-radius:var(--r-sm);padding:15px 18px;text-align:center;}
+.evon{font-size:.71rem;font-weight:700;letter-spacing:.1em;text-transform:uppercase;margin-bottom:5px;}
+.evot{font-size:.77rem;color:var(--sub);line-height:1.5;}
+.evoa{display:flex;align-items:center;padding:0 12px;color:var(--line2);font-size:.95rem;}
+
+footer{padding:28px 48px;border-top:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;font-size:.73rem;color:var(--dim);}
+.fbrand{font-family:'Instrument Serif',serif;font-size:.95rem;color:var(--sub);}
+
+/* REVEAL */
+.rv{opacity:0;transform:translateY(22px);transition:opacity .6s,transform .6s;}
+.rv.in{opacity:1;transform:none;}
+.rv.d1{transition-delay:.06s;}.rv.d2{transition-delay:.13s;}.rv.d3{transition-delay:.2s;}
+
+/* SIMPLE VIEW */
+body.sv .fbox{display:none;}
+body.sv .hgrid{display:none;}
+
+/* RESPONSIVE */
+@media(max-width:900px){
+  .arch-grid{grid-template-columns:1fr;}
+  .layer-list{flex-direction:row;flex-wrap:wrap;position:static;}
+  .icp-layout{grid-template-columns:1fr;}
+  .phase-grid{grid-template-columns:1fr;}
+  .mgrid{grid-template-columns:1fr 1fr;}
+  .qcols{grid-template-columns:1fr;}
+  .sec{padding:64px 24px;}
+  .divider{margin:0 24px;}
+  nav{padding:0 20px;}
+  .nav-links{display:none;}
+  #hero{padding:100px 24px 64px;}
+}
+@media(max-width:600px){
+  .mgrid{grid-template-columns:1fr;}
+  .stats-trio{grid-template-columns:1fr 1fr;}
+  .evor{flex-direction:column;}
+  .evoa{transform:rotate(90deg);padding:5px 0;}
+  footer{flex-direction:column;gap:8px;text-align:center;}
+}
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="nav-brand">AI GTM Platform</div>
+  <div class="nav-links">
+    <button class="nav-link active" onclick="navTo('hero',this)">Overview</button>
+    <button class="nav-link" onclick="navTo('arch',this)">Architecture</button>
+    <button class="nav-link" onclick="navTo('icp',this)">ICP</button>
+    <button class="nav-link" onclick="navTo('roadmap',this)">Roadmap</button>
+    <button class="nav-link" onclick="navTo('metrics',this)">Metrics</button>
+  </div>
+  <div class="vsw-wrap">
+    <button class="vsw on" onclick="sv('explorer',this)">Explorer</button>
+    <button class="vsw" onclick="sv('simple',this)">Simple</button>
+  </div>
+</nav>
+<div id="rp"></div>
+
+<!-- HERO -->
+<div id="hero">
+  <div class="hgrid"></div>
+  <div class="hfade"></div>
+  <div class="hinner">
+    <div class="hbyline">Vijay Satya Prakash · Chief of Staff — GTM Unbound · AI B2B GTM Framework</div>
+    <h1 class="htitle">AI GTM Platform<br><em>Product Architecture</em></h1>
+    <p class="hsub">AI Agents + Unified Data + Intelligence — from first signal to closed revenue at scale.</p>
+    <div class="hflow">
+      <span class="fp em">Signal Capture</span><span class="fa">→</span>
+      <span class="fp">Data Ingestion</span><span class="fa">→</span>
+      <span class="fp">ICP Scoring</span><span class="fa">→</span>
+      <span class="fp">Orchestration</span><span class="fa">→</span>
+      <span class="fp">Engagement</span><span class="fa">→</span>
+      <span class="fp em">Revenue</span>
+    </div>
+    <div class="hkpis">
+      <div><span class="kpi-num"><span class="counter" data-t="14">0</span>x</span><div class="kpi-lbl">Conversion rate (3+ signals)</div></div>
+      <div><span class="kpi-num"><span class="counter" data-t="68">0</span>%</span><div class="kpi-lbl">Higher win rate with ICP</div></div>
+      <div><span class="kpi-num">3–4x</span><div class="kpi-lbl">Pipeline multiple</div></div>
+      <div><span class="kpi-num">5–10</span><div class="kpi-lbl">Logos in 90 days</div></div>
+    </div>
+  </div>
+</div>
+
+<hr class="divider">
+
+<!-- ARCHITECTURE -->
+<section class="sec" id="arch">
+  <div class="label rv"><span class="ldot"></span>Architecture Explorer</div>
+  <h2 style="font-size:clamp(2rem,4vw,3rem);margin-bottom:8px;" class="rv d1">6-Layer Platform Stack</h2>
+  <p style="color:var(--sub);margin-bottom:36px;font-size:.89rem;" class="rv d2">Click any layer to explore its components</p>
+
+  <div class="arch-grid rv d2">
+    <div class="layer-list">
+      <button class="li on" onclick="sl(1,this)"><span class="li-n">01</span><span class="li-dot" style="background:#2563eb"></span><span class="li-name">Data Sources</span><span class="li-caret">›</span></button>
+      <button class="li" onclick="sl(2,this)"><span class="li-n">02</span><span class="li-dot" style="background:#0d9488"></span><span class="li-name">Ingestion</span><span class="li-caret">›</span></button>
+      <button class="li" onclick="sl(3,this)"><span class="li-n">03</span><span class="li-dot" style="background:#4f46e5"></span><span class="li-name">Unified Data Layer</span><span class="li-caret">›</span></button>
+      <button class="li" onclick="sl(4,this)"><span class="li-n">04</span><span class="li-dot" style="background:#16a34a"></span><span class="li-name">AI & Agent Layer</span><span class="li-caret">›</span></button>
+      <button class="li" onclick="sl(5,this)"><span class="li-n">05</span><span class="li-dot" style="background:#d97706"></span><span class="li-name">Interfaces</span><span class="li-caret">›</span></button>
+      <button class="li" onclick="sl(6,this)"><span class="li-n">06</span><span class="li-dot" style="background:#e11d48"></span><span class="li-name">Governance & Foundation</span><span class="li-caret">›</span></button>
+    </div>
+
+    <div id="da">
+      <!-- Panel 1 -->
+      <div id="lp-1" class="lp show">
+        <div class="dcard">
+          <div class="dhead"><div class="dicon" style="background:#eff6ff">📡</div><div><div class="dnum">Layer 01</div><div class="dtitle">Data Sources</div></div></div>
+          <p class="ddesc">All GTM signals originate here — CRM activity, marketing touchpoints, communications, and product usage. The breadth of sources determines scoring fidelity downstream.</p>
+          <div class="tags"><span class="tag tb">CRM & Sales</span><span class="tag tb">Marketing</span><span class="tag tb">Communications</span><span class="tag tb">Product & Usage</span></div>
+          <div class="dcgrid">
+            <div class="dccell"><div class="dccell-t" style="color:var(--blue)">CRM & Sales</div><div class="dccell-b">Salesforce, HubSpot</div></div>
+            <div class="dccell"><div class="dccell-t" style="color:var(--blue)">Marketing</div><div class="dccell-b">Google Ads, LinkedIn</div></div>
+            <div class="dccell"><div class="dccell-t" style="color:var(--blue)">Communications</div><div class="dccell-b">Gmail, Outlook, Slack</div></div>
+            <div class="dccell"><div class="dccell-t" style="color:var(--blue)">Product & Usage</div><div class="dccell-b">Segment, Mixpanel</div></div>
+          </div>
+        </div>
+      </div>
+      <!-- Panel 2 -->
+      <div id="lp-2" class="lp">
+        <div class="dcard">
+          <div class="dhead"><div class="dicon" style="background:#f0fdf4">⚡</div><div><div class="dnum">Layer 02</div><div class="dtitle">Ingestion</div></div></div>
+          <p class="ddesc">Real-time streaming and scheduled batch pipelines that connect every source to the unified layer — reliably and at scale.</p>
+          <div class="tags"><span class="tag tt">200+ Connectors</span><span class="tag tt">Kafka / Kinesis</span><span class="tag tt">Scheduled ETL</span><span class="tag tt">Webhooks & APIs</span></div>
+          <div class="dcgrid">
+            <div class="dccell"><div class="dccell-t" style="color:var(--teal)">Connectors</div><div class="dccell-b" style="font-family:'Instrument Serif',serif;font-size:1.1rem;color:var(--teal)">200+</div><div class="dccell-b">Pre-built integrations</div></div>
+            <div class="dccell"><div class="dccell-t" style="color:var(--teal)">Streaming</div><div class="dccell-b">Kafka / Kinesis real-time</div></div>
+            <div class="dccell"><div class="dccell-t" style="color:var(--teal)">Batch</div><div class="dccell-b">Scheduled ETL jobs</div></div>
+            <div class="dccell"><div class="dccell-t" style="color:var(--teal)">Webhooks</div><div class="dccell-b">Event-driven API triggers</div></div>
+          </div>
+        </div>
+      </div>
+      <!-- Panel 3 -->
+      <div id="lp-3" class="lp">
+        <div class="dcard">
+          <div class="dhead"><div class="dicon" style="background:#eef2ff">🧠</div><div><div class="dnum">Layer 03</div><div class="dtitle">Unified Data Layer</div></div></div>
+          <p class="ddesc">The intelligence core. Identity resolution collapses fragmented records; the knowledge graph maps relationships; embeddings power semantic scoring.</p>
+          <div class="tags"><span class="tag ti">Identity Resolution</span><span class="tag ti">Knowledge Graph</span><span class="tag ti">Data Normalization</span><span class="tag ti">Feature Store</span><span class="tag ti">Embeddings</span></div>
+          <div class="dcgrid">
+            <div class="dccell"><div class="dccell-t" style="color:var(--indigo)">Unified Data Model</div><div class="dccell-b">Identity resolution · Knowledge graph · Normalization</div></div>
+            <div class="dccell"><div class="dccell-t" style="color:var(--indigo)">Data Platform</div><div class="dccell-b">Snowflake · Databricks · Cloud Warehouse</div></div>
+            <div class="dccell" style="grid-column:span 2"><div class="dccell-t" style="color:var(--indigo)">Intelligence Layer</div><div class="dccell-b">Feature Store · Embeddings · Semantic Layer</div></div>
+          </div>
+        </div>
+      </div>
+      <!-- Panel 4 -->
+      <div id="lp-4" class="lp">
+        <div class="dcard">
+          <div class="dhead"><div class="dicon" style="background:#f0fdf4">🤖</div><div><div class="dnum">Layer 04</div><div class="dtitle">AI & Agent Layer</div></div></div>
+          <p class="ddesc">Specialized agents that autonomously execute GTM actions — researching accounts, writing outreach, tracking engagement, and syncing your CRM.</p>
+          <div class="tags"><span class="tag tg">Research Agent</span><span class="tag tg">Outreach Agent</span><span class="tag tg">Engagement Agent</span><span class="tag tg">CRM Agent</span><span class="tag tg">Amazon Bedrock</span></div>
+          <div class="dcgrid">
+            <div class="dccell"><div class="dccell-t" style="color:var(--green)">Agent Orchestration</div><div class="dccell-b">Research · Outreach · Engagement · CRM agents</div></div>
+            <div class="dccell"><div class="dccell-t" style="color:var(--green)">Models & Services</div><div class="dccell-b">Amazon Bedrock · ML Scoring models</div></div>
+          </div>
+        </div>
+      </div>
+      <!-- Panel 5 -->
+      <div id="lp-5" class="lp">
+        <div class="dcard">
+          <div class="dhead"><div class="dicon" style="background:#fffbeb">💻</div><div><div class="dnum">Layer 05</div><div class="dtitle">Interfaces</div></div></div>
+          <p class="ddesc">Where AI meets humans and actions happen. Surfaces insights through web apps and Slack/Teams, then triggers real outreach — emails, meetings, and tasks.</p>
+          <div class="tags"><span class="tag ta">Web Application</span><span class="tag ta">Slack / Teams</span><span class="tag ta">Email / SMS</span><span class="tag ta">Meeting Booked</span><span class="tag ta">Tasks & Reminders</span></div>
+          <div class="dcgrid">
+            <div class="dccell"><div class="dccell-t" style="color:var(--amber)">User Interfaces</div><div class="dccell-b">Web App · Slack · Teams</div></div>
+            <div class="dccell"><div class="dccell-t" style="color:var(--amber)">Action Layer</div><div class="dccell-b">Outreach · Meeting Booked · Tasks</div></div>
+          </div>
+        </div>
+      </div>
+      <!-- Panel 6 -->
+      <div id="lp-6" class="lp">
+        <div class="dcard">
+          <div class="dhead"><div class="dicon" style="background:#fff1f2">🛡️</div><div><div class="dnum">Layer 06</div><div class="dtitle">Governance & Foundation</div></div></div>
+          <p class="ddesc">Enterprise-grade security and compliance running beneath every layer. SOC 2, GDPR, ISO certified with full auditability and observability.</p>
+          <div class="tags"><span class="tag tr">RBAC</span><span class="tag tr">Encryption</span><span class="tag tr">Audit Logs</span><span class="tag tr">Data Lineage</span><span class="tag tr">SOC 2 / GDPR / ISO</span><span class="tag tr">Monitoring</span></div>
+          <div class="dcgrid">
+            <div class="dccell"><div class="dccell-t" style="color:var(--rose)">Access</div><div class="dccell-b">Role-based access control (RBAC)</div></div>
+            <div class="dccell"><div class="dccell-t" style="color:var(--rose)">Security</div><div class="dccell-b">Encryption in transit & at rest</div></div>
+            <div class="dccell"><div class="dccell-t" style="color:var(--rose)">Audit</div><div class="dccell-b">Audit logs · Data lineage · Observability</div></div>
+            <div class="dccell"><div class="dccell-t" style="color:var(--rose)">Compliance</div><div class="dccell-b">SOC 2 · GDPR · ISO · Monitoring</div></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Flow diagram -->
+      <div class="fbox rv">
+        <div class="fcap">End-to-End Process Flow + Feedback Loop</div>
+        <svg viewBox="0 0 960 108" xmlns="http://www.w3.org/2000/svg" style="width:100%;height:auto;">
+          <defs>
+            <marker id="arr" markerWidth="7" markerHeight="7" refX="5" refY="3" orient="auto"><path d="M0,0 L7,3 L0,6 Z" fill="#94a3b8"/></marker>
+            <marker id="arl" markerWidth="7" markerHeight="7" refX="5" refY="3" orient="auto"><path d="M0,0 L7,3 L0,6 Z" fill="#4f46e5"/></marker>
+          </defs>
+          <rect x="2" y="16" width="96" height="30" rx="5" fill="#eff6ff" stroke="#bfdbfe" stroke-width="1"/>
+          <text x="50" y="36" text-anchor="middle" font-size="7.5" fill="#2563eb" font-family="Geist,sans-serif" font-weight="600">SIGNAL CAPTURE</text>
+          <rect x="114" y="16" width="96" height="30" rx="5" fill="#f0fdf4" stroke="#bbf7d0" stroke-width="1"/>
+          <text x="162" y="36" text-anchor="middle" font-size="7.5" fill="#16a34a" font-family="Geist,sans-serif" font-weight="600">DATA INGESTION</text>
+          <rect x="226" y="16" width="104" height="30" rx="5" fill="#eef2ff" stroke="#c7d2fe" stroke-width="1"/>
+          <text x="278" y="36" text-anchor="middle" font-size="7.5" fill="#4f46e5" font-family="Geist,sans-serif" font-weight="600">DATA UNIFICATION</text>
+          <rect x="346" y="16" width="96" height="30" rx="5" fill="#f0fdf4" stroke="#99f6e4" stroke-width="1"/>
+          <text x="394" y="36" text-anchor="middle" font-size="7.5" fill="#0d9488" font-family="Geist,sans-serif" font-weight="600">ICP SCORING</text>
+          <rect x="458" y="16" width="104" height="30" rx="5" fill="#eff6ff" stroke="#bfdbfe" stroke-width="1"/>
+          <text x="510" y="36" text-anchor="middle" font-size="7.5" fill="#2563eb" font-family="Geist,sans-serif" font-weight="600">ORCHESTRATION</text>
+          <rect x="578" y="16" width="96" height="30" rx="5" fill="#fffbeb" stroke="#fde68a" stroke-width="1"/>
+          <text x="626" y="36" text-anchor="middle" font-size="7.5" fill="#d97706" font-family="Geist,sans-serif" font-weight="600">ENGAGEMENT</text>
+          <rect x="690" y="16" width="82" height="30" rx="5" fill="#f8fafc" stroke="#e2e8f0" stroke-width="1"/>
+          <text x="731" y="36" text-anchor="middle" font-size="7.5" fill="#475569" font-family="Geist,sans-serif" font-weight="600">PIPELINE</text>
+          <rect x="788" y="16" width="82" height="30" rx="5" fill="#f0fdf4" stroke="#86efac" stroke-width="1.5"/>
+          <text x="829" y="36" text-anchor="middle" font-size="7.5" fill="#16a34a" font-family="Geist,sans-serif" font-weight="600">REVENUE</text>
+          <line x1="99" y1="31" x2="112" y2="31" stroke="#94a3b8" stroke-width="1" marker-end="url(#arr)"><animate attributeName="opacity" values=".3;1;.3" dur="2s" repeatCount="indefinite"/></line>
+          <line x1="211" y1="31" x2="224" y2="31" stroke="#94a3b8" stroke-width="1" marker-end="url(#arr)"><animate attributeName="opacity" values=".3;1;.3" dur="2s" begin=".25s" repeatCount="indefinite"/></line>
+          <line x1="331" y1="31" x2="344" y2="31" stroke="#94a3b8" stroke-width="1" marker-end="url(#arr)"><animate attributeName="opacity" values=".3;1;.3" dur="2s" begin=".5s" repeatCount="indefinite"/></line>
+          <line x1="443" y1="31" x2="456" y2="31" stroke="#94a3b8" stroke-width="1" marker-end="url(#arr)"><animate attributeName="opacity" values=".3;1;.3" dur="2s" begin=".75s" repeatCount="indefinite"/></line>
+          <line x1="563" y1="31" x2="576" y2="31" stroke="#94a3b8" stroke-width="1" marker-end="url(#arr)"><animate attributeName="opacity" values=".3;1;.3" dur="2s" begin="1s" repeatCount="indefinite"/></line>
+          <line x1="675" y1="31" x2="688" y2="31" stroke="#94a3b8" stroke-width="1" marker-end="url(#arr)"><animate attributeName="opacity" values=".3;1;.3" dur="2s" begin="1.25s" repeatCount="indefinite"/></line>
+          <line x1="773" y1="31" x2="786" y2="31" stroke="#94a3b8" stroke-width="1" marker-end="url(#arr)"><animate attributeName="opacity" values=".3;1;.3" dur="2s" begin="1.5s" repeatCount="indefinite"/></line>
+          <path d="M829,47 Q829,86 480,90 Q131,86 50,47" fill="none" stroke="#4f46e5" stroke-width="1" stroke-dasharray="3,3" opacity=".35" marker-end="url(#arl)"><animate attributeName="stroke-dashoffset" from="0" to="-40" dur="4s" repeatCount="indefinite"/></path>
+          <text x="480" y="100" text-anchor="middle" font-size="6.5" fill="#6366f1" font-family="Geist,sans-serif">↺  Feedback Loop: Engagement Data → Model Retraining → Better Scoring</text>
+        </svg>
+      </div>
+    </div>
+  </div>
+</section>
+
+<hr class="divider">
+
+<!-- ICP -->
+<section class="sec" id="icp">
+  <div class="label rv"><span class="ldot"></span>ICP Framework</div>
+  <h2 style="font-size:clamp(2rem,4vw,3rem);margin-bottom:8px;" class="rv d1">Identifying the Ideal Customer</h2>
+  <p style="color:var(--sub);margin-bottom:32px;font-size:.89rem;" class="rv d2">Five-layer model · Qualification signals · US–India buying context</p>
+
+  <div class="icp-layout rv d2">
+    <div>
+      <div style="font-size:.67rem;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:var(--dim);margin-bottom:10px;">5-Layer ICP — build from outside in</div>
+      <div class="icp-stack" style="margin-bottom:24px;">
+        <div class="icp-row r1"><div class="icp-ri"><div><div class="icp-rt">🏢 Firmographic</div><div class="icp-rs">Size · Revenue · Industry · Geography</div></div></div></div>
+        <div class="icp-row r2"><div class="icp-ri"><div><div class="icp-rt">⚙️ Technographic</div><div class="icp-rs">CRM · Data stack · AI tools in use</div></div></div></div>
+        <div class="icp-row r3"><div class="icp-ri"><div><div class="icp-rt">🧭 Behavioural</div><div class="icp-rs">Buying style · Committee size</div></div></div></div>
+        <div class="icp-row r4"><div class="icp-ri"><div><div class="icp-rt">⚡ Pain & Trigger</div><div class="icp-rs">Budget event · New hire · Funding</div></div></div></div>
+        <div class="icp-row r5"><div class="icp-ri"><div><div class="icp-rt">🎯 Strategic Fit</div><div class="icp-rs">Logo value · Expansion potential</div></div><span style="font-size:.63rem;font-weight:700;color:var(--green);padding-right:6px;white-space:nowrap;">PRECISION CORE ↑</span></div></div>
+      </div>
+      <div style="font-size:.67rem;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:var(--dim);margin-bottom:9px;">Buying Signals</div>
+      <div class="sig-grid">
+        <div class="sig"><div class="sig-n">01</div><div class="sig-t">Funding</div><div class="sig-s">Series A+ · 4x higher conversion</div></div>
+        <div class="sig"><div class="sig-n">02</div><div class="sig-t">Org Change</div><div class="sig-s">New CRO/RevOps · 90-day stack rebuild</div></div>
+        <div class="sig"><div class="sig-n">03</div><div class="sig-t">Hiring Surge</div><div class="sig-s">5+ AEs · Budget expansion confirmed</div></div>
+        <div class="sig"><div class="sig-n">04</div><div class="sig-t">Tech Adoption</div><div class="sig-s">Snowflake · AI infra · Displacement window</div></div>
+        <div class="sig hl"><div><div class="sig-n">05</div><div class="sig-t">Intent Signal</div><div class="sig-s">G2 · Bombora surge · Competitor visits</div></div><div style="text-align:right"><div class="sig-big">14x</div><div class="sig-big-l">Stack 3+ signals</div></div></div>
+      </div>
+    </div>
+    <div>
+      <div class="stats-trio">
+        <div class="sbox"><span class="snum" style="color:var(--blue)">68%</span><div class="slbl">higher win rate with defined ICP</div></div>
+        <div class="sbox"><span class="snum" style="color:var(--indigo)">5x</span><div class="slbl">conversion compound signals</div></div>
+        <div class="sbox"><span class="snum" style="color:var(--teal)">90</span><div class="slbl">days to rebuild buyer stack</div></div>
+      </div>
+      <div style="font-size:.67rem;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:var(--dim);margin-bottom:9px;">Qualification Engine</div>
+      <div class="qcols" style="margin-bottom:16px;">
+        <div class="qcol"><div class="qt must">Must Have</div><li>Series A–D funded</li><li>50–1,000 employees</li><li>B2B SaaS / AI product</li><li>US or India operations</li></div>
+        <div class="qcol"><div class="qt str">Strong Signal</div><li>New CRO / Head RevOps</li><li>Hiring 5+ AEs now</li><li>Using Snowflake/HubSpot</li><li>AI jobs last 30 days</li></div>
+        <div class="qcol"><div class="qt dq">Disqualify If</div><li>No clear budget holder</li><li>B2C / consumer product</li><li>Legacy-only stack</li><li>Under 20 employees</li></div>
+      </div>
+      <div style="font-size:.67rem;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:var(--dim);margin-bottom:9px;">Market Context</div>
+      <div class="mktpair">
+        <div class="mkc"><div class="mkc-f">🇺🇸</div><div class="mkc-n">US Buyer</div><div class="mkc-r">$36K–120K ACV</div><div class="mkc-r">6–10 stakeholders</div><div class="mkc-r">45–90 day cycle</div></div>
+        <div class="mkc"><div class="mkc-f">🇮🇳</div><div class="mkc-n">India Buyer</div><div class="mkc-r">$9K–36K ACV</div><div class="mkc-r">Founder-led buying</div><div class="mkc-r">21–45 day cycle</div></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<hr class="divider">
+
+<!-- ROADMAP -->
+<section class="sec" id="roadmap">
+  <div class="label rv"><span class="ldot"></span>GTM Roadmap</div>
+  <h2 style="font-size:clamp(2rem,4vw,3rem);margin-bottom:8px;" class="rv d1">30–60–90 Day Execution</h2>
+  <p style="color:var(--sub);margin-bottom:32px;font-size:.89rem;" class="rv d2">Bangalore → US-India Corridor · Click each phase to expand</p>
+  <div class="phase-grid rv d2">
+    <div class="phc open" onclick="this.classList.toggle('open')">
+      <div class="phtop"><div class="phbadge b1">Phase 1</div><div class="phtitle">Foundation</div><div class="phdays">Days 1–30</div></div>
+      <div class="phbody"><ul class="phlist"><li>Define ICP — US + India markets</li><li>Set up GTM stack: Attio, Clay, Apollo</li><li>15 customer interviews</li><li>Publish manifesto + 3 content pieces</li><li>Apply to AWS / VC startup programmes</li><li>Positioning + website live</li></ul></div>
+      <div class="phexp">Click to expand ›</div>
+    </div>
+    <div class="phc" onclick="this.classList.toggle('open')">
+      <div class="phtop"><div class="phbadge b2">Phase 2</div><div class="phtitle">Activation</div><div class="phdays">Days 31–60</div></div>
+      <div class="phbody"><ul class="phlist"><li>Launch 6-touch outbound sequences</li><li>2 blog posts per week</li><li>Host 20-person founder dinners</li><li>Sign 2 ISV integrations</li><li>Target: 25–40 booked meetings</li></ul></div>
+      <div class="phexp">Click to expand ›</div>
+    </div>
+    <div class="phc" onclick="this.classList.toggle('open')">
+      <div class="phtop"><div class="phbadge b3">Phase 3</div><div class="phtitle">Optimisation</div><div class="phdays">Days 61–90</div></div>
+      <div class="phbody"><ul class="phlist"><li>Close first 5–10 logos</li><li>Double down on top channel</li><li>Activate second market</li><li>Build Clay → Attio automations</li><li>Publish 2 named case studies</li></ul></div>
+      <div class="phexp">Click to expand ›</div>
+    </div>
+  </div>
+  <div class="axioms rv d3">
+    <div class="axitem"><strong>Automate after clarity</strong>Don't automate ambiguity</div>
+    <div class="axitem"><strong>Scale what compounds</strong>Double down on top channel</div>
+    <div class="axitem"><strong>Two markets, one system</strong>US + India simultaneously</div>
+    <div class="axitem"><strong>Compounding results</strong>Each phase builds the next</div>
+  </div>
+</section>
+
+<hr class="divider">
+
+<!-- METRICS -->
+<section class="sec" id="metrics">
+  <div class="label rv"><span class="ldot"></span>Execution Metrics</div>
+  <h2 style="font-size:clamp(2rem,4vw,3rem);margin-bottom:8px;" class="rv d1">Scaling the GTM Machine</h2>
+  <p style="color:var(--sub);margin-bottom:32px;font-size:.89rem;" class="rv d2">Key metrics dashboard · AI evolution path</p>
+  <div class="mgrid rv d2">
+    <div class="mc"><div class="mlbl">Pipeline</div><div class="mval">3–4x</div><div class="msub">Target ratio<br>25–40 meetings/month</div><div class="mbar"><div class="mfill" style="background:var(--blue)" data-w="75"></div></div></div>
+    <div class="mc"><div class="mlbl">CAC Payback</div><div class="mval">&lt;12mo</div><div class="msub">SMB target<br>&lt;18 months mid-market</div><div class="mbar"><div class="mfill" style="background:var(--teal)" data-w="85"></div></div></div>
+    <div class="mc"><div class="mlbl">Conversion</div><div class="mval">3–8%</div><div class="msub">Outbound reply rate<br>5–10 logos in 90 days</div><div class="mbar"><div class="mfill" style="background:var(--indigo)" data-w="60"></div></div></div>
+    <div class="mc"><div class="mlbl">NRR</div><div class="mval">&gt;100%</div><div class="msub">Baseline target<br>Expansion from month 3</div><div class="mbar"><div class="mfill" style="background:var(--green)" data-w="90"></div></div></div>
+  </div>
+  <div class="evoc rv d3">
+    <div class="evol">AI Evolution Path</div>
+    <div class="evor">
+      <div class="evos"><div class="evon" style="color:var(--blue)">Tools</div><div class="evot">Claude · Apollo · Clay</div></div>
+      <div class="evoa">→</div>
+      <div class="evos"><div class="evon" style="color:var(--indigo)">Intelligence</div><div class="evot">HockeyStack · Rox Agents</div></div>
+      <div class="evoa">→</div>
+      <div class="evos" style="background:rgba(22,163,74,.05);border-color:rgba(22,163,74,.2)"><div class="evon" style="color:var(--green)">Auto Agents</div><div class="evot">Full pipeline automation</div></div>
+    </div>
+    <div style="margin-top:14px;font-size:.77rem;color:var(--dim);text-align:center;border-top:1px solid var(--line);padding-top:13px;">Automate after clarity &nbsp;·&nbsp; Scale what compounds &nbsp;·&nbsp; Two markets, one system</div>
+  </div>
+</section>
+
+<footer>
+  <div class="fbrand">AI GTM Platform</div>
+  <div>Vijay Satya Prakash · Chief of Staff — GTM Unbound · AI B2B GTM Framework · 04/04</div>
+</footer>
+
+<script>
+function sl(n,btn){
+  document.querySelectorAll('.lp').forEach(e=>e.classList.remove('show'));
+  document.querySelectorAll('.li').forEach(e=>e.classList.remove('on'));
+  document.getElementById('lp-'+n).classList.add('show');
+  btn.classList.add('on');
+}
+function navTo(id,btn){
+  document.getElementById(id).scrollIntoView({behavior:'smooth'});
+  document.querySelectorAll('.nav-link').forEach(b=>b.classList.remove('active'));
+  if(btn)btn.classList.add('active');
+}
+function sv(mode,btn){
+  document.querySelectorAll('.vsw').forEach(b=>b.classList.remove('on'));
+  btn.classList.add('on');
+  document.body.classList.toggle('sv',mode==='simple');
+}
+window.addEventListener('scroll',()=>{
+  const d=document.documentElement;
+  document.getElementById('rp').style.width=(d.scrollTop/(d.scrollHeight-d.clientHeight)*100)+'%';
+});
+const ro=new IntersectionObserver(e=>e.forEach(x=>{if(x.isIntersecting)x.target.classList.add('in');}),{threshold:.08});
+document.querySelectorAll('.rv').forEach(el=>ro.observe(el));
+let cd=false;
+const co=new IntersectionObserver(e=>e.forEach(x=>{if(x.isIntersecting&&!cd){cd=true;document.querySelectorAll('.counter').forEach(el=>{const t=+el.dataset.t,step=t/40;let v=0;const id=setInterval(()=>{v=Math.min(v+step,t);el.textContent=Math.floor(v);if(v>=t)clearInterval(id);},30);});}}),{threshold:.5});
+co.observe(document.getElementById('hero'));
+const po=new IntersectionObserver(e=>e.forEach(x=>{if(x.isIntersecting)x.target.querySelectorAll('.mfill').forEach(b=>b.style.width=b.dataset.w+'%');}),{threshold:.2});
+const ms=document.getElementById('metrics');if(ms)po.observe(ms);
+const secs=[['hero'],['arch'],['icp'],['roadmap'],['metrics']];
+const sio=new IntersectionObserver(e=>e.forEach(x=>{if(x.isIntersecting){const i=secs.findIndex(s=>s[0]===x.target.id);document.querySelectorAll('.nav-link').forEach((b,j)=>b.classList.toggle('active',j===i));}}),{threshold:.4});
+secs.forEach(s=>{const el=document.getElementById(s[0]);if(el)sio.observe(el);});
+</script>
+</body>
+</html>
